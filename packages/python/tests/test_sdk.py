@@ -196,9 +196,11 @@ async def test_oauth_pkce_alternatives_studio_cinema_and_mcp() -> None:
         assert "chili/auto" in call_res["result"]["content"][0]["text"]
         assert len(tools_res["result"]["tools"]) == 15
 
-        # Regression 1: chgs_* client routes public_models() to token-api.aichili.ai, rejects wallet()
+        # Regression 1: chgs_* client routes public_models() to token-api.aichili.ai, omits chgs_* on Cinema, rejects wallet()
         await chili.router.public_models()
         assert calls[-1]["url"] == "https://token-api.aichili.ai/v1/public/models"
+        assert chili.http.resolve_bearer("cinema") is None
+        assert chili.http.resolve_bearer("studio") is None
         with pytest.raises(AiChiliError) as console_exc:
             await chili.router.wallet()
         assert console_exc.value.status_code == 403
