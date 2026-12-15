@@ -216,4 +216,45 @@ test("Studio wallet, ChiliCut/OnlyChili Cinema routing, AiChiliError, and MCP se
     params: { name: "aichili_games_list", arguments: {} },
   });
   assert.ok(gamesRes?.result?.content?.[0]?.text?.includes("rpg"));
+
+  // Regression tests for audit findings:
+  // 1. Delegated chgs_* client routes publicModels() & hello() to token-api.aichili.ai (NOT character API)
+  //    and rejects console-only wallet() with 403 user_session_required.
+  const gameClient = new AiChili({ accessToken: "chgs_game_tok", rating: "sfw", fetch: fetchFn });
+  await gameClient.router.publicModels();
+  assert.equal(calls.at(-1).url, "https://token-api.aichili.ai/v1/public/models");
+  assert.equal(calls.at(-1).headers["authorization"], undefined);
+
+  await assert.rejects(
+    () => gameClient.router.wallet(),
+    (err) => err instanceof AiChiliError && err.status === 403 && err.code === "user_session_required",
+  );
+
+  // 2. Studio getRegistry() hits /v1/registry?scope=available
+  await chili.studio.getRegistry("available");
+  assert.equal(calls.at(-1).url, "https://videoapi.aichili.ai/v1/registry?scope=available");
+
+  // 3. Characters multipart uploadReference & uploadVoice
+  await chili.characters.uploadReference({
+    file: new Uint8Array([137, 80, 78, 71]),
+    filename: "hero.png",
+    kind: "image",
+  });
+  assert.equal(calls.at(-1).url, "https://character.aichili.ai/api/pet/v1/references/upload");
+  assert.ok(calls.at(-1).body instanceof FormData);
+
+  await chili.characters.uploadVoice({
+    file: new Uint8Array([82, 73, 70, 70]),
+    filename: "voice.wav",
+  });
+  assert.equal(calls.at(-1).url, "https://character.aichili.ai/api/pet/v1/voices/upload");
+  assert.ok(calls.at(-1).body instanceof FormData);
+
+  // 4. MCP image & video schemas match OpenAiImageGenerationIn (size) & GatewayVideoGenerationIn (no resolution)
+  const imgTool = listRes.result.tools.find((t) => t.name === "aichili_router_image");
+  const vidTool = listRes.result.tools.find((t) => t.name === "aichili_router_video_generate");
+  assert.ok("size" in imgTool.inputSchema.properties);
+  assert.ok(!("aspect_ratio" in imgTool.inputSchema.properties));
+  assert.ok(!("resolution" in vidTool.inputSchema.properties));
+  assert.equal(listRes.result.tools.length, 15);
 });

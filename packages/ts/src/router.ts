@@ -1,4 +1,4 @@
-import { HttpTransport, sleep } from "./http.js";
+import { AiChiliError, HttpTransport, sleep } from "./http.js";
 import type {
   AnthropicMessagesRequest,
   ChatCompletionRequest,
@@ -219,84 +219,129 @@ export class TokenRouterResource {
     );
   }
 
+  private assertNotDelegatedConsole(path: string): void {
+    if (this.http.isDelegatedGameGrant() && !this.http.routerBaseUrl) {
+      throw new AiChiliError(
+        403,
+        "user_session_required",
+        "Token Router console endpoints require a user Supabase JWT (eyJ...), not a delegated chgs_* game grant.",
+        null,
+        path,
+      );
+    }
+  }
+
   // ---- Console / Management Endpoints (User Supabase Session JWT) ----
 
   async wallet(opts?: RequestOptions): Promise<Record<string, unknown>> {
-    return this.http.requestJson("router", "GET", "/v1/router/wallet", undefined, opts);
+    this.assertNotDelegatedConsole("/v1/router/wallet");
+    return this.http.requestJson("router", "GET", "/v1/router/wallet", undefined, {
+      ...opts,
+      directRouter: true,
+    });
   }
 
   readonly keys = {
-    list: (opts?: RequestOptions): Promise<Record<string, unknown>> =>
-      this.http.requestJson("router", "GET", "/v1/router/keys", undefined, opts),
+    list: (opts?: RequestOptions): Promise<Record<string, unknown>> => {
+      this.assertNotDelegatedConsole("/v1/router/keys");
+      return this.http.requestJson("router", "GET", "/v1/router/keys", undefined, {
+        ...opts,
+        directRouter: true,
+      });
+    },
     create: (
       body: Record<string, unknown>,
       opts?: RequestOptions,
-    ): Promise<Record<string, unknown>> =>
-      this.http.requestJson("router", "POST", "/v1/router/keys", body, opts),
+    ): Promise<Record<string, unknown>> => {
+      this.assertNotDelegatedConsole("/v1/router/keys");
+      return this.http.requestJson("router", "POST", "/v1/router/keys", body, {
+        ...opts,
+        directRouter: true,
+      });
+    },
     update: (
       keyId: string,
       body: Record<string, unknown>,
       opts?: RequestOptions,
-    ): Promise<Record<string, unknown>> =>
-      this.http.requestJson(
-        "router",
-        "PATCH",
-        `/v1/router/keys/${encodeURIComponent(keyId)}`,
-        body,
-        opts,
-      ),
-    delete: (keyId: string, opts?: RequestOptions): Promise<Record<string, unknown>> =>
-      this.http.requestJson(
-        "router",
-        "DELETE",
-        `/v1/router/keys/${encodeURIComponent(keyId)}`,
-        undefined,
-        opts,
-      ),
+    ): Promise<Record<string, unknown>> => {
+      const p = `/v1/router/keys/${encodeURIComponent(keyId)}`;
+      this.assertNotDelegatedConsole(p);
+      return this.http.requestJson("router", "PATCH", p, body, { ...opts, directRouter: true });
+    },
+    delete: (keyId: string, opts?: RequestOptions): Promise<Record<string, unknown>> => {
+      const p = `/v1/router/keys/${encodeURIComponent(keyId)}`;
+      this.assertNotDelegatedConsole(p);
+      return this.http.requestJson("router", "DELETE", p, undefined, {
+        ...opts,
+        directRouter: true,
+      });
+    },
   };
 
   readonly subKeys = {
-    list: (opts?: RequestOptions): Promise<Record<string, unknown>> =>
-      this.http.requestJson("router", "GET", "/v1/router/sub-keys", undefined, opts),
+    list: (opts?: RequestOptions): Promise<Record<string, unknown>> => {
+      this.assertNotDelegatedConsole("/v1/router/sub-keys");
+      return this.http.requestJson("router", "GET", "/v1/router/sub-keys", undefined, {
+        ...opts,
+        directRouter: true,
+      });
+    },
     create: (
       body: Record<string, unknown>,
       opts?: RequestOptions,
-    ): Promise<Record<string, unknown>> =>
-      this.http.requestJson("router", "POST", "/v1/router/sub-keys", body, opts),
-    delete: (keyId: string, opts?: RequestOptions): Promise<Record<string, unknown>> =>
-      this.http.requestJson(
-        "router",
-        "DELETE",
-        `/v1/router/sub-keys/${encodeURIComponent(keyId)}`,
-        undefined,
-        opts,
-      ),
+    ): Promise<Record<string, unknown>> => {
+      this.assertNotDelegatedConsole("/v1/router/sub-keys");
+      return this.http.requestJson("router", "POST", "/v1/router/sub-keys", body, {
+        ...opts,
+        directRouter: true,
+      });
+    },
+    delete: (keyId: string, opts?: RequestOptions): Promise<Record<string, unknown>> => {
+      const p = `/v1/router/sub-keys/${encodeURIComponent(keyId)}`;
+      this.assertNotDelegatedConsole(p);
+      return this.http.requestJson("router", "DELETE", p, undefined, {
+        ...opts,
+        directRouter: true,
+      });
+    },
   };
 
   readonly presets = {
-    list: (opts?: RequestOptions): Promise<Record<string, unknown>> =>
-      this.http.requestJson("router", "GET", "/v1/router/presets", undefined, opts),
+    list: (opts?: RequestOptions): Promise<Record<string, unknown>> => {
+      this.assertNotDelegatedConsole("/v1/router/presets");
+      return this.http.requestJson("router", "GET", "/v1/router/presets", undefined, {
+        ...opts,
+        directRouter: true,
+      });
+    },
     upsert: (
       body: Record<string, unknown>,
       opts?: RequestOptions,
-    ): Promise<Record<string, unknown>> =>
-      this.http.requestJson("router", "PUT", "/v1/router/presets", body, opts),
-    delete: (slug: string, opts?: RequestOptions): Promise<Record<string, unknown>> =>
-      this.http.requestJson(
-        "router",
-        "DELETE",
-        `/v1/router/presets/${encodeURIComponent(slug)}`,
-        undefined,
-        opts,
-      ),
+    ): Promise<Record<string, unknown>> => {
+      this.assertNotDelegatedConsole("/v1/router/presets");
+      return this.http.requestJson("router", "PUT", "/v1/router/presets", body, {
+        ...opts,
+        directRouter: true,
+      });
+    },
+    delete: (slug: string, opts?: RequestOptions): Promise<Record<string, unknown>> => {
+      const p = `/v1/router/presets/${encodeURIComponent(slug)}`;
+      this.assertNotDelegatedConsole(p);
+      return this.http.requestJson("router", "DELETE", p, undefined, {
+        ...opts,
+        directRouter: true,
+      });
+    },
   };
 
   async activity(
     query?: Record<string, string | number | boolean | undefined>,
     opts?: RequestOptions,
   ): Promise<Record<string, unknown>> {
+    this.assertNotDelegatedConsole("/v1/router/activity");
     return this.http.requestJson("router", "GET", "/v1/router/activity", undefined, {
       ...opts,
+      directRouter: true,
       query: { ...opts?.query, ...query },
     });
   }
@@ -305,13 +350,19 @@ export class TokenRouterResource {
     query?: Record<string, string | number | boolean | undefined>,
     opts?: RequestOptions,
   ): Promise<string> {
+    this.assertNotDelegatedConsole("/v1/router/usage.csv");
     return this.http.requestText("router", "GET", "/v1/router/usage.csv", undefined, {
       ...opts,
+      directRouter: true,
       query: { ...opts?.query, ...query },
     });
   }
 
   async confirmAge(opts?: RequestOptions): Promise<Record<string, unknown>> {
-    return this.http.requestJson("router", "POST", "/v1/router/age-confirmation", {}, opts);
+    this.assertNotDelegatedConsole("/v1/router/age-confirmation");
+    return this.http.requestJson("router", "POST", "/v1/router/age-confirmation", {}, {
+      ...opts,
+      directRouter: true,
+    });
   }
 }

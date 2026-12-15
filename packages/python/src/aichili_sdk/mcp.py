@@ -46,6 +46,8 @@ ECOSYSTEM_MCP_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "model": {"type": "string", "default": "chili/auto-image"},
                 "prompt": {"type": "string"},
+                "size": {"type": "string", "description": "Output size such as '1024x1024'."},
+                "image_url": {"type": "string", "description": "Optional reference image URL."},
                 "rating": {"type": "string", "enum": ["sfw", "nsfw"]},
             },
         },
@@ -60,8 +62,19 @@ ECOSYSTEM_MCP_TOOLS: list[dict[str, Any]] = [
                 "model": {"type": "string", "default": "chili/auto-video"},
                 "prompt": {"type": "string"},
                 "duration": {"type": "integer"},
+                "aspect_ratio": {"type": "string"},
+                "image_url": {"type": "string"},
                 "rating": {"type": "string", "enum": ["sfw", "nsfw"]},
             },
+        },
+    },
+    {
+        "name": "aichili_router_video_get",
+        "description": "Poll status and video URL of a Token Router video generation job.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["video_id"],
+            "properties": {"video_id": {"type": "string"}},
         },
     },
     {
@@ -119,6 +132,14 @@ ECOSYSTEM_MCP_TOOLS: list[dict[str, Any]] = [
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
+        "name": "aichili_studio_generations_list",
+        "description": "List recent AI Chili Video Studio generations.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"limit": {"type": "integer", "default": 20}},
+        },
+    },
+    {
         "name": "aichili_cinema_feed",
         "description": "Browse ChiliCut (SFW) or OnlyChili (NSFW) Cinema video feeds.",
         "inputSchema": {
@@ -143,6 +164,17 @@ ECOSYSTEM_MCP_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "q": {"type": "string"},
                 "type": {"type": "string", "enum": ["videos", "channels"], "default": "videos"},
+                "rating": {"type": "string", "enum": ["sfw", "nsfw"]},
+            },
+        },
+    },
+    {
+        "name": "aichili_cinema_posts_list",
+        "description": "List creator posts on ChiliCut / OnlyChili Cinema.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "limit": {"type": "integer", "default": 20},
                 "rating": {"type": "string", "enum": ["sfw", "nsfw"]},
             },
         },
@@ -207,19 +239,27 @@ class AiChiliMcpServer:
                 rating=rating,
             )
         if name == "aichili_router_image":
+            extra = {k: v for k, v in args.items() if k in {"size", "image_url"} and v is not None}
             return await self._client.router.images.generate(
                 model=str(args.get("model") or "chili/auto-image"),
                 prompt=str(args.get("prompt") or ""),
                 rating=rating,
+                **extra,
             )
         if name == "aichili_router_video_generate":
-            extra = {k: v for k, v in args.items() if k not in {"model", "prompt", "rating"}}
+            extra = {
+                k: v
+                for k, v in args.items()
+                if k in {"duration", "aspect_ratio", "image_url"} and v is not None
+            }
             return await self._client.router.videos.generate(
                 model=str(args.get("model") or "chili/auto-video"),
                 prompt=str(args.get("prompt") or ""),
                 rating=rating,
                 **extra,
             )
+        if name == "aichili_router_video_get":
+            return await self._client.router.videos.get(str(args["video_id"]), rating=rating)
         if name == "aichili_router_music_generate":
             return await self._client.router.music.generate(
                 model=str(args.get("model") or "minimax-music-3.0"),
@@ -250,6 +290,10 @@ class AiChiliMcpServer:
             return await self._client.games.list()
         if name == "aichili_studio_credits":
             return await self._client.studio.get_credits()
+        if name == "aichili_studio_generations_list":
+            return await self._client.studio.list_generations(
+                limit=int(args.get("limit") or 20)
+            )
         if name == "aichili_cinema_feed":
             kind = str(args.get("kind") or "trending")
             limit = int(args.get("limit") or 20)
@@ -268,6 +312,10 @@ class AiChiliMcpServer:
             if args.get("type") == "channels":
                 return await self._client.cinema.search_channels(q, rating=rating)
             return await self._client.cinema.search_videos(q, rating=rating)
+        if name == "aichili_cinema_posts_list":
+            return await self._client.cinema.list_posts(
+                rating=rating, limit=int(args.get("limit") or 20)
+            )
         raise ValueError(f"Unknown MCP tool: {name}")
 
 

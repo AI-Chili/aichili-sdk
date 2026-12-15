@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
-from .http import AsyncHttpTransport, ContentRating
+from .http import AiChiliError, AsyncHttpTransport, ContentRating
 
 
 class _RouterImages:
@@ -329,26 +329,94 @@ class TokenRouterResource:
             rating=rating,
         )
 
+    def _assert_not_delegated_console(self, path: str) -> None:
+        if self._http.is_delegated_game_grant() and not self._http.router_base_url:
+            raise AiChiliError(
+                403,
+                "user_session_required",
+                "Token Router console endpoints require a user Supabase JWT (eyJ...), not a delegated chgs_* game grant.",
+                url=path,
+            )
+
     # Console endpoints (user Supabase session JWT)
     async def wallet(self) -> dict[str, Any]:
-        return await self._http.request_json("router", "GET", "/v1/router/wallet")
-
-    async def list_keys(self) -> dict[str, Any]:
-        return await self._http.request_json("router", "GET", "/v1/router/keys")
-
-    async def create_key(self, body: dict[str, Any]) -> dict[str, Any]:
-        return await self._http.request_json("router", "POST", "/v1/router/keys", json_body=body)
-
-    async def delete_key(self, key_id: str) -> dict[str, Any]:
+        self._assert_not_delegated_console("/v1/router/wallet")
         return await self._http.request_json(
-            "router", "DELETE", f"/v1/router/keys/{quote(key_id, safe='')}"
+            "router", "GET", "/v1/router/wallet", direct_router=True
         )
 
+    async def list_keys(self) -> dict[str, Any]:
+        self._assert_not_delegated_console("/v1/router/keys")
+        return await self._http.request_json(
+            "router", "GET", "/v1/router/keys", direct_router=True
+        )
+
+    async def create_key(self, body: dict[str, Any]) -> dict[str, Any]:
+        self._assert_not_delegated_console("/v1/router/keys")
+        return await self._http.request_json(
+            "router", "POST", "/v1/router/keys", json_body=body, direct_router=True
+        )
+
+    async def update_key(self, key_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        p = f"/v1/router/keys/{quote(key_id, safe='')}"
+        self._assert_not_delegated_console(p)
+        return await self._http.request_json(
+            "router", "PATCH", p, json_body=body, direct_router=True
+        )
+
+    async def delete_key(self, key_id: str) -> dict[str, Any]:
+        p = f"/v1/router/keys/{quote(key_id, safe='')}"
+        self._assert_not_delegated_console(p)
+        return await self._http.request_json("router", "DELETE", p, direct_router=True)
+
+    async def list_sub_keys(self) -> dict[str, Any]:
+        self._assert_not_delegated_console("/v1/router/sub-keys")
+        return await self._http.request_json(
+            "router", "GET", "/v1/router/sub-keys", direct_router=True
+        )
+
+    async def create_sub_key(self, body: dict[str, Any]) -> dict[str, Any]:
+        self._assert_not_delegated_console("/v1/router/sub-keys")
+        return await self._http.request_json(
+            "router", "POST", "/v1/router/sub-keys", json_body=body, direct_router=True
+        )
+
+    async def delete_sub_key(self, key_id: str) -> dict[str, Any]:
+        p = f"/v1/router/sub-keys/{quote(key_id, safe='')}"
+        self._assert_not_delegated_console(p)
+        return await self._http.request_json("router", "DELETE", p, direct_router=True)
+
+    async def list_presets(self) -> dict[str, Any]:
+        self._assert_not_delegated_console("/v1/router/presets")
+        return await self._http.request_json(
+            "router", "GET", "/v1/router/presets", direct_router=True
+        )
+
+    async def upsert_preset(self, body: dict[str, Any]) -> dict[str, Any]:
+        self._assert_not_delegated_console("/v1/router/presets")
+        return await self._http.request_json(
+            "router", "PUT", "/v1/router/presets", json_body=body, direct_router=True
+        )
+
+    async def delete_preset(self, slug: str) -> dict[str, Any]:
+        p = f"/v1/router/presets/{quote(slug, safe='')}"
+        self._assert_not_delegated_console(p)
+        return await self._http.request_json("router", "DELETE", p, direct_router=True)
+
     async def activity(self, **params: Any) -> dict[str, Any]:
-        return await self._http.request_json("router", "GET", "/v1/router/activity", params=params)
+        self._assert_not_delegated_console("/v1/router/activity")
+        return await self._http.request_json(
+            "router", "GET", "/v1/router/activity", params=params, direct_router=True
+        )
 
     async def usage_csv(self, **params: Any) -> str:
-        return await self._http.request_text("router", "GET", "/v1/router/usage.csv", params=params)
+        self._assert_not_delegated_console("/v1/router/usage.csv")
+        return await self._http.request_text(
+            "router", "GET", "/v1/router/usage.csv", params=params, direct_router=True
+        )
 
     async def confirm_age(self) -> dict[str, Any]:
-        return await self._http.request_json("router", "POST", "/v1/router/age-confirmation", json_body={})
+        self._assert_not_delegated_console("/v1/router/age-confirmation")
+        return await self._http.request_json(
+            "router", "POST", "/v1/router/age-confirmation", json_body={}, direct_router=True
+        )

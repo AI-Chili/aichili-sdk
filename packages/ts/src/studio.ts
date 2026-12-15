@@ -32,7 +32,17 @@ export class StudioResource {
     return this.http.requestJson("studio", "POST", "/v1/me/likeness-confirmation", {}, opts);
   }
 
-  // ---- Video Studio Generations ----
+  // ---- Video Studio Model Registry & Generations ----
+
+  async getRegistry(
+    scope: "available" | "console" = "available",
+    opts?: RequestOptions,
+  ): Promise<Record<string, unknown>> {
+    return this.http.requestJson("studio", "GET", "/v1/registry", undefined, {
+      ...opts,
+      query: { ...opts?.query, scope },
+    });
+  }
 
   async planGeneration(
     req: StudioGenerationRequest,

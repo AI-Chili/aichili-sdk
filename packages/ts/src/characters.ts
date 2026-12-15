@@ -214,6 +214,52 @@ export class CharactersResource {
     return this.http.requestJson("character", "POST", "/v1/stt", body, opts);
   }
 
+  /** Upload a character reference image or video via multipart `POST /v1/references/upload`. */
+  async uploadReference(
+    params: {
+      file: Blob | Uint8Array;
+      filename?: string;
+      contentType?: string;
+      kind?: "image" | "video";
+    },
+    opts?: RequestOptions,
+  ): Promise<Record<string, unknown>> {
+    const fd = new FormData();
+    const fname = params.filename ?? (params.kind === "video" ? "reference.mp4" : "reference.png");
+    const blob =
+      params.file instanceof Blob
+        ? params.file
+        : new Blob([params.file.slice().buffer], {
+            type:
+              params.contentType ??
+              (params.kind === "video" ? "video/mp4" : "image/png"),
+          });
+    fd.append("file", blob, fname);
+    if (params.kind) fd.append("kind", params.kind);
+    if (params.filename) fd.append("filename", params.filename);
+    return this.http.requestJson("character", "POST", "/v1/references/upload", fd, opts);
+  }
+
+  /** Upload a character voice sample via multipart `POST /v1/voices/upload`. */
+  async uploadVoice(
+    params: {
+      file: Blob | Uint8Array;
+      filename?: string;
+      contentType?: string;
+    },
+    opts?: RequestOptions,
+  ): Promise<Record<string, unknown>> {
+    const fd = new FormData();
+    const fname = params.filename ?? "voice.wav";
+    const blob =
+      params.file instanceof Blob
+        ? params.file
+        : new Blob([params.file.slice().buffer], { type: params.contentType ?? "audio/wav" });
+    fd.append("file", blob, fname);
+    if (params.filename) fd.append("filename", params.filename);
+    return this.http.requestJson("character", "POST", "/v1/voices/upload", fd, opts);
+  }
+
   // ---- Rooms, Director & Scrapbook ----
 
   async listRooms(opts?: RequestOptions): Promise<Record<string, unknown>> {

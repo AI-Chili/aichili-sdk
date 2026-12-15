@@ -59,7 +59,8 @@ export const ECOSYSTEM_MCP_TOOLS: McpToolDef[] = [
       properties: {
         model: { type: "string", default: "chili/auto-image" },
         prompt: { type: "string" },
-        aspect_ratio: { type: "string" },
+        size: { type: "string", description: "Output size such as '1024x1024'." },
+        image_url: { type: "string", description: "Optional reference image URL." },
         rating: { type: "string", enum: ["sfw", "nsfw"] },
       },
     },
@@ -75,7 +76,6 @@ export const ECOSYSTEM_MCP_TOOLS: McpToolDef[] = [
         prompt: { type: "string" },
         duration: { type: "integer" },
         aspect_ratio: { type: "string" },
-        resolution: { type: "string" },
         image_url: { type: "string" },
         rating: { type: "string", enum: ["sfw", "nsfw"] },
       },
@@ -280,7 +280,8 @@ export class AiChiliMcpServer {
           {
             model: String(args.model ?? "chili/auto-image"),
             prompt: String(args.prompt ?? ""),
-            aspect_ratio: typeof args.aspect_ratio === "string" ? args.aspect_ratio : undefined,
+            size: typeof args.size === "string" ? args.size : undefined,
+            image_url: typeof args.image_url === "string" ? args.image_url : undefined,
           },
           reqOpts,
         );
@@ -291,7 +292,6 @@ export class AiChiliMcpServer {
             prompt: String(args.prompt ?? ""),
             duration: typeof args.duration === "number" ? args.duration : undefined,
             aspect_ratio: typeof args.aspect_ratio === "string" ? args.aspect_ratio : undefined,
-            resolution: typeof args.resolution === "string" ? args.resolution : undefined,
             image_url: typeof args.image_url === "string" ? args.image_url : undefined,
           },
           reqOpts,

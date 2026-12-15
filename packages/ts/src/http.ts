@@ -76,11 +76,15 @@ export class HttpTransport {
     return typeof this.accessToken === "string" && this.accessToken.startsWith("chgs_");
   }
 
-  resolveBaseUrl(surface: SurfaceName, ratingOverride?: ContentRating): string {
+  resolveBaseUrl(
+    surface: SurfaceName,
+    ratingOverride?: ContentRating,
+    directRouter = false,
+  ): string {
     const rating = ratingOverride ?? this.rating;
     if (surface === "router") {
       if (this.routerBaseUrl) return this.routerBaseUrl;
-      if (this.isDelegatedGameGrant()) {
+      if (!directRouter && this.isDelegatedGameGrant()) {
         return this.characterApiBaseUrl;
       }
       return rating === "nsfw" ? DEFAULT_HOSTS.routerNsfw : DEFAULT_HOSTS.routerSfw;
@@ -114,8 +118,9 @@ export class HttpTransport {
     path: string,
     query?: Record<string, string | number | boolean | undefined | null>,
     ratingOverride?: ContentRating,
+    directRouter = false,
   ): string {
-    const base = this.resolveBaseUrl(surface, ratingOverride);
+    const base = this.resolveBaseUrl(surface, ratingOverride, directRouter);
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
     const url = new URL(`${base}${cleanPath}`);
     if (query) {
@@ -165,9 +170,10 @@ export class HttpTransport {
     method: string,
     path: string,
     body?: unknown,
-    opts?: RequestOptions & { auth?: boolean },
+    opts?: RequestOptions & { auth?: boolean; directRouter?: boolean },
   ): Promise<Response> {
-    const url = this.buildUrl(surface, path, opts?.query, opts?.rating);
+    const directRouter = opts?.directRouter ?? opts?.auth === false;
+    const url = this.buildUrl(surface, path, opts?.query, opts?.rating, directRouter);
     const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
     const isBinary = body instanceof Uint8Array || body instanceof ArrayBuffer;
     const hasJsonBody = body !== undefined && !isFormData && !isBinary;
@@ -210,7 +216,7 @@ export class HttpTransport {
     method: string,
     path: string,
     body?: unknown,
-    opts?: RequestOptions & { auth?: boolean },
+    opts?: RequestOptions & { auth?: boolean; directRouter?: boolean },
   ): Promise<T> {
     const res = await this.requestRaw(surface, method, path, body, opts);
     if (res.status === 204) {
@@ -226,7 +232,7 @@ export class HttpTransport {
     method: string,
     path: string,
     body?: unknown,
-    opts?: RequestOptions & { auth?: boolean },
+    opts?: RequestOptions & { auth?: boolean; directRouter?: boolean },
   ): Promise<string> {
     const res = await this.requestRaw(surface, method, path, body, opts);
     return await res.text();
