@@ -194,6 +194,35 @@ async def test_oauth_pkce_alternatives_studio_cinema_and_mcp() -> None:
             }
         )
         assert "chili/auto" in call_res["result"]["content"][0]["text"]
+        assert len(tools_res["result"]["tools"]) == 15
+
+        # Regression 1: chgs_* client routes public_models() to token-api.aichili.ai, rejects wallet()
+        await chili.router.public_models()
+        assert calls[-1]["url"] == "https://token-api.aichili.ai/v1/public/models"
+        with pytest.raises(AiChiliError) as console_exc:
+            await chili.router.wallet()
+        assert console_exc.value.status_code == 403
+        assert console_exc.value.code == "user_session_required"
+
+        # Regression 2: Studio get_registry() & Characters multipart uploads
+        await chili.studio.get_registry(scope="available")
+        assert calls[-1]["url"] == "https://videoapi.aichili.ai/v1/registry?scope=available"
+
+        await chili.characters.upload_reference(data=b"\x89PNG", filename="hero.png", kind="image")
+        assert calls[-1]["url"] == "https://character.aichili.ai/api/pet/v1/references/upload"
+        await chili.characters.upload_voice(data=b"RIFF", filename="voice.wav")
+        assert calls[-1]["url"] == "https://character.aichili.ai/api/pet/v1/voices/upload"
+
+        # Regression 3: Cinema full parity methods & MCP image/video schema alignment
+        await chili.cinema.like_video("v1")
+        assert calls[-1]["url"] == "https://api.chilicut.tv/v1/videos/v1/like"
+        await chili.cinema.history(limit=5)
+        assert calls[-1]["url"] == "https://api.chilicut.tv/v1/me/history?limit=5"
+
+        img_tool = next(t for t in tools_res["result"]["tools"] if t["name"] == "aichili_router_image")
+        vid_tool = next(t for t in tools_res["result"]["tools"] if t["name"] == "aichili_router_video_generate")
+        assert "size" in img_tool["inputSchema"]["properties"]
+        assert "resolution" not in vid_tool["inputSchema"]["properties"]
 
     # End of async test
 

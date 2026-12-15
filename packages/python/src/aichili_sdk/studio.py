@@ -36,6 +36,9 @@ class StudioResource:
             "studio", "POST", "/v1/me/likeness-confirmation", json_body={}
         )
 
+    async def get_registry(self, *, scope: str = "available") -> dict[str, Any]:
+        return await self._http.request_json("studio", "GET", "/v1/registry", params={"scope": scope})
+
     async def plan_generation(self, body: dict[str, Any]) -> dict[str, Any]:
         return await self._http.request_json("studio", "POST", "/v1/generations/plan", json_body=body)
 

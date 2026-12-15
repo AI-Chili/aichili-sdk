@@ -90,6 +90,41 @@ class CharactersResource:
             "character", "POST", f"/v1/characters/{quote(character_id, safe='')}/tts", json_body=body
         )
 
+    async def upload_reference(
+        self,
+        *,
+        data: bytes,
+        filename: str = "reference.png",
+        content_type: str | None = None,
+        kind: str | None = None,
+    ) -> dict[str, Any]:
+        ctype = content_type or ("video/mp4" if kind == "video" else "image/png")
+        form_data: dict[str, Any] = {"filename": filename}
+        if kind is not None:
+            form_data["kind"] = kind
+        return await self._http.request_json(
+            "character",
+            "POST",
+            "/v1/references/upload",
+            data=form_data,
+            files={"file": (filename, data, ctype)},
+        )
+
+    async def upload_voice(
+        self,
+        *,
+        data: bytes,
+        filename: str = "voice.wav",
+        content_type: str = "audio/wav",
+    ) -> dict[str, Any]:
+        return await self._http.request_json(
+            "character",
+            "POST",
+            "/v1/voices/upload",
+            data={"filename": filename},
+            files={"file": (filename, data, content_type)},
+        )
+
     async def list_rooms(self) -> dict[str, Any]:
         return await self._http.request_json("character", "GET", "/v1/rooms")
 

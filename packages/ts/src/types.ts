@@ -124,9 +124,9 @@ export interface ImageGenerationRequest {
   prompt: string;
   n?: number;
   size?: string;
-  aspect_ratio?: string;
-  quality?: string;
   response_format?: "url" | "b64_json";
+  image_url?: string;
+  provider?: Record<string, unknown>;
   [key: string]: unknown;
 }
 
@@ -144,10 +144,8 @@ export interface VideoGenerationRequest {
   prompt: string;
   duration?: number;
   aspect_ratio?: string;
-  resolution?: string;
   image_url?: string;
-  last_frame_url?: string;
-  audio?: boolean;
+  provider?: Record<string, unknown>;
   [key: string]: unknown;
 }
 

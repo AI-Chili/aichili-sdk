@@ -86,13 +86,17 @@ class AsyncHttpTransport:
         return bool(self.access_token and self.access_token.startswith("chgs_"))
 
     def resolve_base_url(
-        self, surface: SurfaceName, rating_override: ContentRating | None = None
+        self,
+        surface: SurfaceName,
+        rating_override: ContentRating | None = None,
+        *,
+        direct_router: bool = False,
     ) -> str:
         eff_rating = rating_override or self.rating
         if surface == "router":
             if self.router_base_url:
                 return self.router_base_url
-            if self.is_delegated_game_grant():
+            if not direct_router and self.is_delegated_game_grant():
                 return self.character_api_base_url
             return (
                 DEFAULT_HOSTS["router_nsfw"]
@@ -150,13 +154,17 @@ class AsyncHttpTransport:
         path: str,
         *,
         json_body: Any = None,
+        data: dict[str, Any] | None = None,
+        files: Any = None,
         params: dict[str, Any] | None = None,
         auth: bool = True,
+        direct_router: bool | None = None,
         rating: ContentRating | None = None,
         idempotency_key: str | None = None,
         headers: dict[str, str] | None = None,
     ) -> httpx.Response:
-        base = self.resolve_base_url(surface, rating)
+        eff_direct = (not auth) if direct_router is None else direct_router
+        base = self.resolve_base_url(surface, rating, direct_router=eff_direct)
         clean_path = path if path.startswith("/") else f"/{path}"
         url = f"{base}{clean_path}"
         clean_params = (
@@ -173,6 +181,8 @@ class AsyncHttpTransport:
             method,
             url,
             json=json_body,
+            data=data,
+            files=files,
             params=clean_params,
             headers=req_headers,
         )
@@ -187,8 +197,11 @@ class AsyncHttpTransport:
         path: str,
         *,
         json_body: Any = None,
+        data: dict[str, Any] | None = None,
+        files: Any = None,
         params: dict[str, Any] | None = None,
         auth: bool = True,
+        direct_router: bool | None = None,
         rating: ContentRating | None = None,
         idempotency_key: str | None = None,
         headers: dict[str, str] | None = None,
@@ -198,8 +211,11 @@ class AsyncHttpTransport:
             method,
             path,
             json_body=json_body,
+            data=data,
+            files=files,
             params=params,
             auth=auth,
+            direct_router=direct_router,
             rating=rating,
             idempotency_key=idempotency_key,
             headers=headers,
@@ -216,6 +232,7 @@ class AsyncHttpTransport:
         *,
         params: dict[str, Any] | None = None,
         auth: bool = True,
+        direct_router: bool | None = None,
         rating: ContentRating | None = None,
         headers: dict[str, str] | None = None,
     ) -> str:
@@ -225,6 +242,7 @@ class AsyncHttpTransport:
             path,
             params=params,
             auth=auth,
+            direct_router=direct_router,
             rating=rating,
             headers=headers,
         )
