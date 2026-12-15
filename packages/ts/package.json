@@ -1,0 +1,59 @@
+{
+  "name": "@aichili/sdk",
+  "version": "0.1.0",
+  "description": "Official AI Chili Ecosystem SDK — Token Router (LLM, image, video, voice, music), Characters & Game Alternatives, Video Studio & Wallet, ChiliCut/OnlyChili Cinema, and MCP Server.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./presets": {
+      "types": "./dist/presets.d.ts",
+      "import": "./dist/presets.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/server.d.ts",
+      "import": "./dist/mcp/server.js"
+    }
+  },
+  "bin": {
+    "aichili-sdk-mcp": "./dist/mcp/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/mcp/cli.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test tests/sdk.test.mjs"
+  },
+  "keywords": [
+    "aichili",
+    "ai-chili",
+    "token-router",
+    "llm",
+    "video-generation",
+    "character-ai",
+    "game-sdk",
+    "chilicut",
+    "onlychili",
+    "mcp"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AI-Chili/aichili-sdk.git",
+    "directory": "packages/ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
