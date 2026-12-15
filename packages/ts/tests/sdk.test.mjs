@@ -218,11 +218,16 @@ test("Studio wallet, ChiliCut/OnlyChili Cinema routing, AiChiliError, and MCP se
   assert.ok(gamesRes?.result?.content?.[0]?.text?.includes("rpg"));
 
   // Regression tests for audit findings:
-  // 1. Delegated chgs_* client routes publicModels() & hello() to token-api.aichili.ai (NOT character API)
-  //    and rejects console-only wallet() with 403 user_session_required.
+  // 1. Delegated chgs_* client routes publicModels() & hello() to token-api.aichili.ai (NOT character API),
+  //    never leaks chgs_* to Cinema/Studio, and rejects console-only wallet() with 403 user_session_required.
   const gameClient = new AiChili({ accessToken: "chgs_game_tok", rating: "sfw", fetch: fetchFn });
   await gameClient.router.publicModels();
   assert.equal(calls.at(-1).url, "https://token-api.aichili.ai/v1/public/models");
+  assert.equal(calls.at(-1).headers["authorization"], undefined);
+  await gameClient.cinema.feed.trending({ limit: 2 });
+  assert.equal(calls.at(-1).url, "https://api.chilicut.tv/v1/feed/trending?limit=2");
+  assert.equal(calls.at(-1).headers["authorization"], undefined);
+  await gameClient.studio.getRegistry("available");
   assert.equal(calls.at(-1).headers["authorization"], undefined);
 
   await assert.rejects(

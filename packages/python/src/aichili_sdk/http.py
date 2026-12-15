@@ -116,11 +116,18 @@ class AsyncHttpTransport:
         )
 
     def resolve_bearer(self, surface: SurfaceName) -> str | None:
+        if surface == "character":
+            return self.access_token or self.api_key
         if surface == "router":
             if self.is_delegated_game_grant():
                 return self.access_token
             return self.api_key or self.access_token
-        return self.access_token or self.api_key
+        if surface == "studio":
+            # Video Studio accepts Supabase JWTs or chili_sk_* API keys, never chgs_* game tokens.
+            user_jwt = None if self.is_delegated_game_grant() else self.access_token
+            return user_jwt or self.api_key
+        # Cinema (ChiliCut / OnlyChili) accepts optional Supabase JWTs; never send chgs_* or chili_sk_*.
+        return None if self.is_delegated_game_grant() else self.access_token
 
     def _build_headers(
         self,

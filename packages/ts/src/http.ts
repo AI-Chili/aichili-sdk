@@ -108,9 +108,12 @@ export class HttpTransport {
       return this.apiKey ?? this.accessToken;
     }
     if (surface === "studio") {
-      return this.accessToken ?? this.apiKey;
+      // Video Studio accepts Supabase JWTs or chili_sk_* API keys, never chgs_* game tokens.
+      const userJwt = this.isDelegatedGameGrant() ? undefined : this.accessToken;
+      return userJwt ?? this.apiKey;
     }
-    return this.accessToken ?? this.apiKey;
+    // Cinema (ChiliCut / OnlyChili) accepts optional Supabase JWTs; never send chgs_* or chili_sk_*.
+    return this.isDelegatedGameGrant() ? undefined : this.accessToken;
   }
 
   buildUrl(
