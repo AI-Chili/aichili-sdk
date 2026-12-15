@@ -31,6 +31,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && chmod +x dist/mcp/cli.js",
+    "prepare": "npm run build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "npm run build && node --test tests/sdk.test.mjs"
   },
